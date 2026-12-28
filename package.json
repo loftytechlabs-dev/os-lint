@@ -4,13 +4,13 @@
   "description": "Detect operating-system compatibility problems in software projects before they cause failures on Windows, macOS, Linux, or CI/CD environments. Write anywhere. Run everywhere.",
   "author": "Lofty Tech Labs",
   "license": "MIT",
-  "homepage": "https://github.com/loftytechlabs/os-lint#readme",
+  "homepage": "https://github.com/loftytechlabs-dev/os-lint#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/loftytechlabs/os-lint.git"
+    "url": "git+https://github.com/loftytechlabs-dev/os-lint.git"
   },
   "bugs": {
-    "url": "https://github.com/loftytechlabs/os-lint/issues"
+    "url": "https://github.com/loftytechlabs-dev/os-lint/issues"
   },
   "type": "module",
   "bin": {
