@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+        node:
+          - 18
+          - 20
+          - 22
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Run CLI and tarball smoke tests
+        run: npm run test:smoke
+
+      - name: Pack npm tarball
+        run: npm pack
+
+      - name: Verify Windows shim in cmd.exe
+        if: matrix.os == 'windows-latest'
+        shell: cmd
+        run: |
+          if exist "%TEMP%\oslint-cmd-verify" rmdir /s /q "%TEMP%\oslint-cmd-verify"
+          mkdir "%TEMP%\oslint-cmd-verify"
+          pushd "%TEMP%\oslint-cmd-verify"
+          call npm init -y >nul
+          for %%f in ("%GITHUB_WORKSPACE%\os-lint-*.tgz") do set "TGZ=%%~ff"
+          call npm install --no-save "%TGZ%"
+          if errorlevel 1 exit /b 1
+          call ".\node_modules\.bin\os-lint.cmd" --version
+          if errorlevel 1 exit /b 1
+          call ".\node_modules\.bin\os-lint.cmd" --json "%GITHUB_WORKSPACE%" >nul
+          if errorlevel 1 exit /b 1
+          popd
+          rmdir /s /q "%TEMP%\oslint-cmd-verify"
+
+      - name: Verify Windows shim in pwsh
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:TEMP "oslint-pwsh-verify-$PID"
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          try {
+            Push-Location $tmp
+            npm init -y | Out-Null
+            $tgz = Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter "os-lint-*.tgz" | Select-Object -First 1
+            npm install --no-save $tgz.FullName | Out-Null
+            & ".\node_modules\.bin\os-lint.cmd" --version
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & ".\node_modules\.bin\os-lint.cmd" --json $env:GITHUB_WORKSPACE | Out-Null
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+            Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+          }

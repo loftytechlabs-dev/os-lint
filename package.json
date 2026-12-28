@@ -1,0 +1,65 @@
+{
+  "name": "os-lint",
+  "version": "1.0.0",
+  "description": "Detect operating-system compatibility problems in software projects before they cause failures on Windows, macOS, Linux, or CI/CD environments. Write anywhere. Run everywhere.",
+  "author": "Lofty Tech Labs",
+  "license": "MIT",
+  "homepage": "https://github.com/loftytechlabs/os-lint#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loftytechlabs/os-lint.git"
+  },
+  "bugs": {
+    "url": "https://github.com/loftytechlabs/os-lint/issues"
+  },
+  "type": "module",
+  "bin": {
+    "os-lint": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "os-lint",
+    "cross-platform",
+    "windows",
+    "macos",
+    "linux",
+    "compatibility",
+    "static-analysis",
+    "linter",
+    "cli",
+    "dx",
+    "lofty-tech-labs"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "build": "tsc && node scripts/chmod-bin.mjs",
+    "test": "tsc -p tsconfig.test.json && node scripts/run-tests.mjs",
+    "test:coverage": "tsc -p tsconfig.test.json && node scripts/run-tests.mjs --coverage",
+    "test:smoke": "node tests/smoke.mjs",
+    "benchmark": "npm run build && node benchmarks/run.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,3 @@
+# Ignore synthetic compatibility test fixtures and compiled test artifacts
+tests/
+build-test/
