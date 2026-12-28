@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -92,8 +92,13 @@ describe("rigorous pre-publish verification", () => {
     });
 
     try {
-      // Create a circular directory symlink `apps/web/loop -> ../..`
-      symlinkSync(tmp.dir, join(tmp.dir, "apps", "web", "loop"));
+      // Create a circular directory symlink/junction `apps/web/loop -> repoRoot`
+      // ("junction" works on Windows without Administrator privileges or Developer Mode)
+      symlinkSync(
+        tmp.dir,
+        join(tmp.dir, "apps", "web", "loop"),
+        process.platform === "win32" ? "junction" : "dir"
+      );
 
       const res = await scan({ cwd: tmp.dir });
       assert.equal(res.status, "failed");
@@ -116,23 +121,32 @@ describe("rigorous pre-publish verification", () => {
   it("produces a clean npm tarball with zero leaked dev files and works in downstream ESM + TypeScript consumers", async () => {
     const packDir = mkdtempSync(join(tmpdir(), "os-lint-pub-pack-"));
     const consumerDir = mkdtempSync(join(tmpdir(), "os-lint-pub-consumer-"));
-    const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-    const tscBin = join(
-      repoRoot,
-      "node_modules",
-      ".bin",
-      process.platform === "win32" ? "tsc.cmd" : "tsc"
-    );
+    const tscJs = join(repoRoot, "node_modules", "typescript", "bin", "tsc");
+    const quoteWin = (arg: string): string =>
+      arg === "" ? '""' : /[ \t"&|<>^()]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
+    const runNpm = (args: string[], cwd: string, stdio: "pipe" | "inherit" = "pipe"): string => {
+      if (process.platform === "win32") {
+        const cmdLine = ["npm.cmd", ...args].map(quoteWin).join(" ");
+        const res = spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", `"${cmdLine}"`], {
+          cwd,
+          encoding: "utf8",
+          stdio,
+          windowsVerbatimArguments: true,
+        });
+        if (res.status !== 0) {
+          throw new Error(`npm failed (${res.status}): ${res.stderr}`);
+        }
+        return res.stdout ?? "";
+      }
+      return execFileSync("npm", args, { cwd, encoding: "utf8", stdio });
+    };
 
     try {
       // Ensure package.json has zero runtime dependencies
       const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
       assert.equal(pkg.dependencies, undefined);
 
-      const packOut = execFileSync(npmCmd, ["pack", "--json", "--pack-destination", packDir], {
-        cwd: repoRoot,
-        encoding: "utf8",
-      });
+      const packOut = runNpm(["pack", "--json", "--pack-destination", packDir], repoRoot);
       const packMeta = JSON.parse(packOut)[0];
       assert.ok(packMeta, "Expected npm pack --json metadata");
       const packedFiles = packMeta.files.map((f: { path: string }) => f.path);
@@ -199,14 +213,11 @@ describe("rigorous pre-publish verification", () => {
         ].join("\n")
       );
 
-      execFileSync(npmCmd, ["install", "--no-save", tgzPath], {
-        cwd: consumerDir,
-        stdio: "pipe",
-      });
+      runNpm(["install", "--no-save", tgzPath], consumerDir);
 
       // Verify downstream TypeScript consumer compiles against shipped .d.ts types
-      if (existsSync(tscBin)) {
-        execFileSync(tscBin, ["-p", join(consumerDir, "tsconfig.json")], {
+      if (existsSync(tscJs)) {
+        execFileSync(process.execPath, [tscJs, "-p", join(consumerDir, "tsconfig.json")], {
           cwd: consumerDir,
           stdio: "pipe",
         });

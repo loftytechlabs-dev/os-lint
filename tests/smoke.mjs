@@ -19,16 +19,45 @@ function writeProject(root, files) {
   }
 }
 
+function quoteWinCmdArg(arg) {
+  if (arg === "") return '""';
+  if (!/[ \t"&|<>^()]/.test(arg)) return arg;
+  return `"${arg.replace(/"/g, '\\"')}"`;
+}
+
 function runBin(binPath, args, cwd) {
   if (process.platform === "win32" && /\.(cmd|bat)$/i.test(binPath)) {
-    return spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", binPath, ...args], {
+    const cmdLine = [binPath, ...args].map(quoteWinCmdArg).join(" ");
+    return spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", `"${cmdLine}"`], {
       cwd,
       encoding: "utf8",
+      windowsVerbatimArguments: true,
     });
   }
   return spawnSync(binPath, args, {
     cwd,
     encoding: "utf8",
+  });
+}
+
+function runNpm(args, cwd, extraOpts = {}) {
+  if (process.platform === "win32") {
+    const cmdLine = ["npm.cmd", ...args].map(quoteWinCmdArg).join(" ");
+    const res = spawnSync(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", `"${cmdLine}"`], {
+      cwd,
+      encoding: "utf8",
+      windowsVerbatimArguments: true,
+      ...extraOpts,
+    });
+    if (res.status !== 0) {
+      throw new Error(`npm failed (${res.status}): ${res.stderr}`);
+    }
+    return res.stdout ?? "";
+  }
+  return execFileSync("npm", args, {
+    cwd,
+    encoding: "utf8",
+    ...extraOpts,
   });
 }
 
@@ -127,11 +156,7 @@ verifySuite("compiled dist/cli.js", runNodeCli);
 const packDir = makeTempDir("os-lint-smoke-pack-");
 const consumerDir = makeTempDir("os-lint-smoke-consumer-");
 try {
-  const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-  const packOut = execFileSync(npmCmd, ["pack", "--pack-destination", packDir], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  }).trim();
+  const packOut = String(runNpm(["pack", "--pack-destination", packDir], repoRoot)).trim();
   const tgzName = packOut.split(/\r?\n/).filter(Boolean).pop();
   assert.ok(tgzName, "npm pack did not output tarball filename");
   const tgzPath = join(packDir, tgzName);
@@ -140,10 +165,7 @@ try {
     "package.json": JSON.stringify({ name: "consumer-test", private: true }),
   });
 
-  execFileSync(npmCmd, ["install", "--no-save", tgzPath], {
-    cwd: consumerDir,
-    stdio: "pipe",
-  });
+  runNpm(["install", "--no-save", tgzPath], consumerDir, { stdio: "pipe" });
 
   const installedBin = join(
     consumerDir,
