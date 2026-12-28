@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { FileSystemProvider, FsDirEntry, FsStats } from "../../src/types.js";
 
 export interface VirtualNodeOptions {
@@ -46,7 +47,7 @@ export class VirtualFileSystem implements FileSystemProvider {
   private readonly rootPrefix: string;
 
   constructor(rootPath = "/virtual-project", files?: Record<string, string | Buffer>) {
-    this.rootPrefix = rootPath.replace(/[\\/]+$/, "");
+    this.rootPrefix = resolve(rootPath).replace(/[\\/]+$/, "");
     if (files) {
       for (const [rel, content] of Object.entries(files)) {
         this.addFile(rel, content);
