@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="./docs/images/hero-banner.jpg" alt="os-lint — Write anywhere. Run everywhere. Developed by Lofty Tech Labs" width="100%" />
+  <img src="https://raw.githubusercontent.com/loftytechlabs-dev/os-lint/main/docs/images/hero-banner.jpg" alt="os-lint — Write anywhere. Run everywhere. Developed by Lofty Tech Labs" width="100%" />
 </p>
 
 <p align="center">
-  <img src="./docs/images/logo.jpg" alt="os-lint logo" width="88" />
+  <img src="https://raw.githubusercontent.com/loftytechlabs-dev/os-lint/main/docs/images/logo.jpg" alt="os-lint logo" width="88" />
 </p>
 
 <h1 align="center">os-lint</h1>
@@ -38,23 +38,23 @@ Most modern JavaScript and TypeScript teams build on macOS or Linux. Everything 
 You do **not** need a Windows PC, a virtual machine, or Docker to catch Windows bugs anymore. Run one command on macOS or Linux and know before you push.
 
 <p align="center">
-  <img src="./docs/images/terminal-preview.jpg" alt="os-lint terminal scan preview" width="92%" />
+  <img src="https://raw.githubusercontent.com/loftytechlabs-dev/os-lint/main/docs/images/terminal-preview.jpg" alt="os-lint terminal scan preview" width="92%" />
 </p>
 
 ---
 
 ## 30-Second Quick Start
 
-Run directly in any JavaScript, TypeScript, React, Next.js, Vue, Angular, Electron, Vite, or monorepo project—no config file required:
+Run directly without installation:
 
 ```bash
-npx os-lint
+npx cross-plat-lint
 ```
 
-Or install as a devDependency:
+Or install as a devDependency (exposes both `os-lint` and `cross-plat-lint` CLI binaries):
 
 ```bash
-npm install --save-dev os-lint
+npm install --save-dev cross-plat-lint
 ```
 
 ### Everyday Recipes
@@ -89,7 +89,7 @@ npx os-lint --explain no-inline-env
 ## How It Works Under the Hood
 
 <p align="center">
-  <img src="./docs/images/architecture-pipeline.jpg" alt="os-lint 4-stage static analysis architecture pipeline" width="96%" />
+  <img src="https://raw.githubusercontent.com/loftytechlabs-dev/os-lint/main/docs/images/architecture-pipeline.jpg" alt="os-lint 4-stage static analysis architecture pipeline" width="96%" />
 </p>
 
 1. **Project Input**: Discovers root and nested workspace `package.json` files, source modules, `.gitignore`, `.oslintignore`, and optional `oslint.config.json`.
@@ -254,7 +254,7 @@ Estimates the Windows checkout path (`windowsRoot + relativePath`) in **UTF-16 c
 Use `os-lint` directly inside build tools, pre-commit scripts, or custom linters with full TypeScript types:
 
 ```typescript
-import { scan, type Rule, type ScanResult } from "os-lint";
+import { scan, type Rule, type ScanResult } from "cross-plat-lint";
 
 const customRule: Rule = {
   meta: {
@@ -312,7 +312,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npx os-lint --strict
+      - run: npx cross-plat-lint --strict
 ```
 
 ---

@@ -193,7 +193,7 @@ describe("rigorous pre-publish verification", () => {
       writeFileSync(
         join(consumerDir, "src", "check.ts"),
         [
-          'import { scan, createRuleRegistry, ConfigValidationError, type ScanResult } from "os-lint";',
+          'import { scan, createRuleRegistry, ConfigValidationError, type ScanResult } from "cross-plat-lint";',
           "export async function runCheck(dir: string): Promise<ScanResult> {",
           "  const reg = createRuleRegistry();",
           "  if (reg.rules.length < 22) throw new Error('Expected all built-in rules');",
@@ -206,7 +206,7 @@ describe("rigorous pre-publish verification", () => {
         join(consumerDir, "verify.mjs"),
         [
           'import assert from "node:assert/strict";',
-          'import { scan } from "os-lint";',
+          'import { scan } from "cross-plat-lint";',
           "const res = await scan({ cwd: process.cwd() });",
           'assert.equal(res.status, "passed");',
           'assert.equal(res.summary.rulesEnabled, 22);',

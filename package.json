@@ -1,5 +1,5 @@
 {
-  "name": "os-lint",
+  "name": "cross-plat-lint",
   "version": "1.0.0",
   "description": "Detect operating-system compatibility problems in software projects before they cause failures on Windows, macOS, Linux, or CI/CD environments. Write anywhere. Run everywhere.",
   "author": "Lofty Tech Labs",
@@ -14,7 +14,8 @@
   },
   "type": "module",
   "bin": {
-    "os-lint": "./dist/cli.js"
+    "os-lint": "./dist/cli.js",
+    "cross-plat-lint": "./dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -35,6 +36,7 @@
   },
   "keywords": [
     "os-lint",
+    "cross-plat-lint",
     "cross-platform",
     "windows",
     "macos",
